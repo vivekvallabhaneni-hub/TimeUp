@@ -11,6 +11,9 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.vivek.reclaim.data.focus.FocusTime
+import com.vivek.reclaim.domain.FocusRules
+import com.vivek.reclaim.domain.FocusSession
 import com.vivek.reclaim.domain.LimitLock
 import com.vivek.reclaim.domain.LockSnapshot
 import com.vivek.reclaim.domain.TrustedClock
@@ -45,7 +48,47 @@ class SettingsRepository @Inject constructor(
             themeMode = p[Keys.THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
             articlesRefreshedAt = p[Keys.ARTICLES_REFRESHED_AT] ?: 0L,
             limitWarningDate = p[Keys.LIMIT_WARNING_DATE],
+            focusSessions = p[Keys.FOCUS_SESSIONS].orEmpty().mapNotNull(FocusRules::decode).sortedBy { it.startMillis },
+            silenceDuringFocus = p[Keys.SILENCE_DURING_FOCUS] ?: true,
+            dndSaved = p[Keys.DND_SAVED],
         )
+    }
+
+    suspend fun setSilenceDuringFocus(enabled: Boolean) {
+        store.edit { it[Keys.SILENCE_DURING_FOCUS] = enabled }
+    }
+
+    /** Remembers (or, with null, forgets) the Do Not Disturb settings from before a focus session. */
+    suspend fun setDndSaved(saved: String?) {
+        store.edit { if (saved == null) it.remove(Keys.DND_SAVED) else it[Keys.DND_SAVED] = saved }
+    }
+
+    /** Saves a new session, and drops ones that finished long ago. */
+    suspend fun addFocusSession(session: FocusSession) {
+        store.edit { p ->
+            val kept = p[Keys.FOCUS_SESSIONS].orEmpty().filter { raw ->
+                FocusRules.decode(raw)?.let { it.endMillis > session.anchorWall - FocusRules.KEEP_FINISHED_MILLIS } == true
+            }
+            p[Keys.FOCUS_SESSIONS] = kept.toSet() + FocusRules.encode(session)
+        }
+    }
+
+    /** Removes a session that has not started or has finished. Returns false if it is running (it cannot be stopped). */
+    suspend fun removeFocusSession(id: String): Boolean {
+        var removed = false
+        val wall = System.currentTimeMillis()
+        val elapsed = SystemClock.elapsedRealtime()
+        val boot = FocusTime.bootCount(context)
+        store.edit { p ->
+            val raw = p[Keys.FOCUS_SESSIONS].orEmpty()
+            val line = raw.firstOrNull { FocusRules.decode(it)?.id == id } ?: return@edit
+            val session = FocusRules.decode(line) ?: return@edit
+            if (FocusRules.canRemove(session, FocusRules.effectiveNow(session, wall, elapsed, boot))) {
+                p[Keys.FOCUS_SESSIONS] = raw - line
+                removed = true
+            }
+        }
+        return removed
     }
 
     suspend fun setLimitWarningDate(isoDate: String) {
@@ -131,6 +174,9 @@ class SettingsRepository @Inject constructor(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ARTICLES_REFRESHED_AT = longPreferencesKey("articles_refreshed_at")
         val LIMIT_WARNING_DATE = stringPreferencesKey("limit_warning_date")
+        val FOCUS_SESSIONS = stringSetPreferencesKey("focus_sessions")
+        val SILENCE_DURING_FOCUS = booleanPreferencesKey("silence_during_focus")
+        val DND_SAVED = stringPreferencesKey("dnd_saved")
         val TRUSTED_NOW = longPreferencesKey("lock_trusted_now")
         val LOCK_ENDS_AT = longPreferencesKey("lock_ends_at")
         val LAST_WALL = longPreferencesKey("lock_last_wall")

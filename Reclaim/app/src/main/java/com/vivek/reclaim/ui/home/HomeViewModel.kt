@@ -1,14 +1,19 @@
 package com.vivek.reclaim.ui.home
 
+import android.app.Application
 import android.content.Context
+import android.os.SystemClock
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.vivek.reclaim.data.apps.AppRepository
+import com.vivek.reclaim.data.focus.FocusSilencer
+import com.vivek.reclaim.data.focus.FocusTime
 import com.vivek.reclaim.data.permissions.PermissionChecker
 import com.vivek.reclaim.data.settings.SettingsRepository
 import com.vivek.reclaim.data.usage.DailyUsageRepository
 import com.vivek.reclaim.data.usage.UsageStatsRepository
+import com.vivek.reclaim.domain.FocusRules
 import com.vivek.reclaim.domain.model.AppInfo
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -36,7 +41,13 @@ data class HomeUiState(
     val usageAccessGranted: Boolean = true,
     /** False means Reclaim's accessibility service is off, so nothing is being blocked. */
     val accessibilityGranted: Boolean = true,
+    /** True when "Display over other apps" is allowed, so the backup blocker covers while accessibility is off. */
+    val backupReady: Boolean = false,
     val hourOfDay: Int = 9,
+    /** End of the focus session that is running now, or null. */
+    val focusActiveUntilMillis: Long? = null,
+    /** Start of the next focus session that has not begun, or null. */
+    val focusNextStartMillis: Long? = null,
 )
 
 @HiltViewModel
@@ -46,6 +57,8 @@ class HomeViewModel @Inject constructor(
     private val dailyUsage: DailyUsageRepository,
     private val appRepository: AppRepository,
     private val permissions: PermissionChecker,
+    private val application: Application,
+    private val silencer: FocusSilencer,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -61,13 +74,27 @@ class HomeViewModel @Inject constructor(
             val saved = settings.settings.first()
             val granted = permissions.isUsageAccessGranted()
             val now = LocalDateTime.now()
+
+            val wall = System.currentTimeMillis()
+            val elapsed = SystemClock.elapsedRealtime()
+            val boot = FocusTime.bootCount(application)
+            val focusActiveUntil = FocusRules.activeSession(saved.focusSessions, wall, elapsed, boot)?.endMillis
+            val focusNextStart = saved.focusSessions
+                .filter { it.startMillis - FocusRules.effectiveNow(it, wall, elapsed, boot) > 0 }
+                .minOfOrNull { it.startMillis }
+            // Safety net: if a crash left notifications turned down after a session, put them back.
+            if (focusActiveUntil == null) runCatching { silencer.stop() }
+
             if (!granted) {
                 _state.update {
                     it.copy(
                         loading = false,
+                        focusActiveUntilMillis = focusActiveUntil,
+                        focusNextStartMillis = focusNextStart,
                         limitMinutes = saved.dailyLimitMinutes,
                         usageAccessGranted = false,
                         accessibilityGranted = permissions.isAccessibilityServiceEnabled(),
+                        backupReady = permissions.canDrawOverlays(),
                         hourOfDay = now.hour,
                     )
                 }
@@ -99,7 +126,10 @@ class HomeViewModel @Inject constructor(
                 streakDays = streak,
                 usageAccessGranted = true,
                 accessibilityGranted = permissions.isAccessibilityServiceEnabled(),
+                backupReady = permissions.canDrawOverlays(),
                 hourOfDay = now.hour,
+                focusActiveUntilMillis = focusActiveUntil,
+                focusNextStartMillis = focusNextStart,
             )
         }
     }

@@ -1,6 +1,10 @@
 package com.vivek.reclaim.data.permissions
 
+import android.annotation.SuppressLint
 import android.app.AppOpsManager
+import android.app.NotificationManager
+import android.os.PowerManager
+import androidx.core.app.NotificationManagerCompat
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -37,6 +41,37 @@ class PermissionChecker @Inject constructor(
         val ours = ComponentName(context, BlockerAccessibilityService::class.java)
         return enabled.split(':').any { ComponentName.unflattenFromString(it) == ours }
     }
+
+    /** Do Not Disturb access, used only to silence notifications during a focus session. */
+    fun isNotificationPolicyAccessGranted(): Boolean =
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
+
+    fun notificationPolicyAccessIntent(): Intent =
+        Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun appInfoIntent(): Intent =
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun batterySettingsIntent(): Intent =
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    /** True once the phone has agreed not to restrict Reclaim to save battery. */
+    fun isBatteryUnrestricted(): Boolean =
+        (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
+
+    /** Android's own "Let this app run in the background?" question. */
+    @SuppressLint("BatteryLife")
+    fun requestBatteryUnrestrictedIntent(): Intent =
+        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun areNotificationsAllowed(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    /** "Display over other apps", used only by the backup blocker. */
+    fun canDrawOverlays(): Boolean = Settings.canDrawOverlays(context)
+
+    fun overlayPermissionIntent(): Intent =
+        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun usageAccessSettingsIntent(): Intent =
         Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)

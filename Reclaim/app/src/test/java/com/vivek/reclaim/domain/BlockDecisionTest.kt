@@ -6,6 +6,27 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class BlockDecisionTest {
+    @Test
+    fun settingsGuard_appliesOnlyWhenSetUpAndLimitReached() {
+        assertTrue(BlockDecision.shouldGuardSettings(active = true, limitReachedToday = true))
+        assertFalse(BlockDecision.shouldGuardSettings(active = false, limitReachedToday = true))
+        assertFalse(BlockDecision.shouldGuardSettings(active = true, limitReachedToday = false))
+    }
+
+    @Test
+    fun protectedSettingsPage_isAccessibilityAppInfoOrTheAppsOwnPage() {
+        assertTrue(BlockDecision.isProtectedSettingsPage("com.android.settings.Settings\$AccessibilitySettingsActivity", emptyList(), "Reclaim"))
+        assertTrue(BlockDecision.isProtectedSettingsPage("com.android.settings.applications.InstalledAppDetails", emptyList(), "Reclaim"))
+        assertTrue(BlockDecision.isProtectedSettingsPage("com.android.settings.SubSettings", listOf("Reclaim"), "Reclaim"))
+    }
+
+    @Test
+    fun protectedSettingsPage_leavesOtherSettingsAlone() {
+        assertFalse(BlockDecision.isProtectedSettingsPage("com.android.settings.Settings", listOf("Settings"), "Reclaim"))
+        assertFalse(BlockDecision.isProtectedSettingsPage("com.android.settings.wifi.WifiSettings", listOf("Wi-Fi"), "Reclaim"))
+        assertFalse(BlockDecision.isProtectedSettingsPage(null, emptyList(), "Reclaim"))
+    }
+
     private val minute = 60_000L
 
     @Test

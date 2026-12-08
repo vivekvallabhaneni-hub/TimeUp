@@ -1,5 +1,11 @@
 package com.vivek.reclaim.service
 
+/** Whether the accessibility service is connected and doing the blocking. The backup blocker waits while it is. */
+object AccessibilityState {
+    @Volatile
+    var connected: Boolean = false
+}
+
 /**
  * Whether the Block screen is in front right now. The Block screen sets this itself, and the accessibility service
  * (which runs in the same app) reads it, so the service never has to guess from system events, which do not always

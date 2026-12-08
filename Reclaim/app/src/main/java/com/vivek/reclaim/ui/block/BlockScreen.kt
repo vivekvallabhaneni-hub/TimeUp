@@ -78,6 +78,8 @@ import com.vivek.reclaim.ui.articles.ArticlesViewModel
 import com.vivek.reclaim.ui.articles.InterestFilterRow
 import com.vivek.reclaim.ui.articles.OfflineNote
 import com.vivek.reclaim.ui.components.AppIcon
+import com.vivek.reclaim.ui.util.formatClock
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.cos
 
@@ -91,6 +93,7 @@ fun BlockScreen(
     blockedPackage: String?,
     onGoHome: () -> Unit,
     modifier: Modifier = Modifier,
+    focusUntilMillis: Long? = null,
     articlesViewModel: ArticlesViewModel = hiltViewModel(),
     blockViewModel: BlockViewModel = hiltViewModel(),
 ) {
@@ -100,6 +103,18 @@ fun BlockScreen(
     var browsing by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(blockedPackage) { blockViewModel.setBlockedPackage(blockedPackage) }
+
+    if (focusUntilMillis != null) {
+        // When the session ends, this screen closes by itself and you land on the home screen.
+        LaunchedEffect(focusUntilMillis) {
+            delay((focusUntilMillis - System.currentTimeMillis()).coerceAtLeast(0L))
+            onGoHome()
+        }
+        Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            FocusContent(block = block, untilMillis = focusUntilMillis, loadIcon = blockViewModel::loadIcon, onGoHome = onGoHome)
+        }
+        return
+    }
 
     // Back from the full list returns to the pause screen; Back from the pause screen is handled by the activity.
     BackHandler(enabled = browsing) {
@@ -132,6 +147,78 @@ fun BlockScreen(
                 onRetry = articlesViewModel::retry,
                 onGoHome = onGoHome,
             )
+        }
+    }
+}
+
+/** Shown during a focus session: the app is closed, with a breathing pause and nothing else to open. */
+@Composable
+private fun FocusContent(block: BlockUiState, untilMillis: Long, loadIcon: (String) -> ImageBitmap?, onGoHome: () -> Unit) {
+    val until = formatClock(untilMillis)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().safeDrawingPadding(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        item {
+            Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.secondaryContainer)
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Shield, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        buildAnnotatedString {
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("Reclaim shield") }
+                            append("  •  ")
+                            withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("Focus time") }
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.tertiaryContainer)
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (block.appPackage != null) {
+                        AppIcon(packageName = block.appPackage, loadIcon = loadIcon, size = 24.dp)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    Text(
+                        "${block.appLabel ?: "This app"} is closed until $until",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+        item { BreathingCard() }
+        item {
+            Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text("Stay with it", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "You chose this time for your own focus. Everything opens again at $until.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+        item {
+            Button(onClick = onGoHome, modifier = Modifier.fillMaxWidth().height(60.dp), shape = CircleShape) {
+                Text("Back to the home screen", style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

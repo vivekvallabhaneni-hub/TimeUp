@@ -1,5 +1,6 @@
 package com.vivek.reclaim.data.settings
 
+import com.vivek.reclaim.domain.FocusSession
 import com.vivek.reclaim.domain.LockSnapshot
 import com.vivek.reclaim.domain.model.ThemeMode
 
@@ -20,6 +21,12 @@ data class UserSettings(
     val articlesRefreshedAt: Long = 0L,
     /** The local date (yyyy-MM-dd) on which the "almost out of time" heads-up was last shown, so it appears once a day. */
     val limitWarningDate: String? = null,
+    /** Focus sessions: while one is running, every app outside its allow-list is closed. */
+    val focusSessions: List<FocusSession> = emptyList(),
+    /** Turn notifications down during a focus session (needs Do Not Disturb access). */
+    val silenceDuringFocus: Boolean = true,
+    /** The Do Not Disturb settings saved before a session turned them down; null when nothing is saved. */
+    val dndSaved: String? = null,
 ) {
     /** True while the 30-day lock is on. Before the limit was ever set there is nothing to lock. */
     val isLimitLocked: Boolean get() = lock?.isLocked == true

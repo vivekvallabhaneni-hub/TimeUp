@@ -47,9 +47,21 @@ fun AppPickerSheet(
     loadIcon: (String) -> ImageBitmap?,
     onAdd: (Set<String>) -> Unit,
     onDismiss: () -> Unit,
+    title: String = "Add apps",
+    subtitle: String = "Tick one or more. They all count toward your one daily limit.",
+    initiallyPicked: Set<String> = emptySet(),
+    /** Whether the button works with nothing ticked (a focus session may allow no extra apps). */
+    allowEmpty: Boolean = false,
+    confirmLabel: (Int) -> String = { count ->
+        when (count) {
+            0 -> "Select apps to add"
+            1 -> "Add 1 app"
+            else -> "Add $count apps"
+        }
+    },
 ) {
     var query by remember { mutableStateOf("") }
-    var picked by remember { mutableStateOf(emptySet<String>()) }
+    var picked by remember { mutableStateOf(initiallyPicked) }
     val filtered = remember(apps, query) {
         if (query.isBlank()) apps else apps.filter { it.label.contains(query.trim(), ignoreCase = true) }
     }
@@ -59,10 +71,10 @@ fun AppPickerSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            Text("Add apps", style = MaterialTheme.typography.titleLarge)
+            Text(title, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Tick one or more. They all count toward your one daily limit.",
+                subtitle,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -115,17 +127,10 @@ fun AppPickerSheet(
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = { onAdd(picked) },
-                enabled = picked.isNotEmpty(),
+                enabled = allowEmpty || picked.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) {
-                Text(
-                    when (picked.size) {
-                        0 -> "Select apps to add"
-                        1 -> "Add 1 app"
-                        else -> "Add ${picked.size} apps"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                Text(confirmLabel(picked.size), style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(24.dp))
         }

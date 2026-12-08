@@ -37,9 +37,19 @@ Android 7.0 is the lowest the current libraries allow. Android 6 and older would
 Reclaim asks for two special permissions, and explains why on screen before you grant them:
 
 - **Usage Access**, to add up how long you spend in the apps you chose.
-- **Accessibility Service**, to notice when one of those apps opens. It reads only the app's package name, never your screen, messages or text.
+- **Accessibility Service**, to notice when one of those apps opens. It reads only the app's package name, never your screen, messages or text. It also looks at the title of the phone's Settings screens, so it can close the Accessibility and App info pages once your limit is used up.
+
+**Locked on for the day.** Once the day's limit is used up, Reclaim closes the Accessibility and App info pages in Settings until midnight, so blocking cannot be switched off in a weak moment. There is no setting to turn this off; the only way out is uninstalling Reclaim. It is a strong nudge, not an unbreakable lock: Android's quick-settings tile, uninstalling from the launcher, and safe mode are outside Reclaim's reach. Banking apps may refuse to open while it holds.
 
 **Keeping blocking on.** Android switches an app's accessibility service **off** if the app is force-stopped. On vivo, iQOO, Xiaomi and Oppo phones, swiping Reclaim away from recent apps or using "clear all" counts as a force-stop. Lock Reclaim in the recent-apps screen so it is skipped. If blocking is ever off, the Home screen shows a "Blocking is off" warning with a button to turn it back on.
+
+**Focus sessions.** In Settings you can schedule a session: pick a date, a start time and an end time (or tap "Start now for 1 hour"). While it runs, every app is closed except calls, the home screen, Reclaim and any apps you allowed for that session. Settings is closed too. A running session cannot be stopped, shortened or removed, and changing the phone's date or time does not end it (the phone's uptime clock is used until it restarts). Sessions last 5 minutes to 12 hours. Banking apps are closed unless you allow them.
+
+**Silence notifications (optional).** During a focus session Reclaim can turn notification banners and sounds down, and puts your own Do Not Disturb settings back afterwards. Calls still ring. This needs Do Not Disturb access, which you grant once on the Focus sessions screen. Reclaim never reads your notifications.
+
+**Backup blocker (optional).** With "Display over other apps" allowed, the daily limit and focus sessions keep working while the Accessibility service is off or not running. It reads the usage log once a second, so it is slightly slower. If the phone force-stops Reclaim, nothing can run until Reclaim is opened again. To reduce that, Reclaim shows a permanent "Reclaim is on" notification and can ask to be left out of battery restrictions.
+
+**Keep Reclaim running.** Settings has a guide for vivo/iQOO, Xiaomi/Redmi/POCO, Samsung, Oppo/Realme/OnePlus, Huawei/Honor and other phones, showing which battery and auto-start switches to change so the phone does not stop Reclaim in the background.
 
 ## Roadmap: test first, then the Play Store
 

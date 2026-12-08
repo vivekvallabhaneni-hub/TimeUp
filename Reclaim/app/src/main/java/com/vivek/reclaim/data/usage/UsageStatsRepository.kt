@@ -32,6 +32,16 @@ class UsageStatsRepository @Inject constructor(
             UsageCalculator.foregroundMillis(events, packages, start, end).values.sum() to UsageCalculator.frontPackage(events)
         }
 
+    /** The app in front right now, judged from the last few hours of events; null if the screen is off or unknown. */
+    suspend fun currentFront(lookbackMillis: Long = 6 * 60 * 60_000L): String? = currentFrontWithTime(lookbackMillis)?.first
+
+    /** The app in front by the usage log, and when it came to the front (epoch millis). */
+    suspend fun currentFrontWithTime(lookbackMillis: Long = 6 * 60 * 60_000L): Pair<String, Long>? =
+        withContext(Dispatchers.IO) {
+            val end = System.currentTimeMillis()
+            UsageCalculator.frontWithTime(readEvents(end - lookbackMillis, end))
+        }
+
     private fun readEvents(start: Long, end: Long): List<UsageEventLite> {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val events = manager.queryEvents(start, end)

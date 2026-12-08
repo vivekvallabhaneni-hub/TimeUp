@@ -27,12 +27,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.vivek.reclaim.ui.articles.ArticlesScreen
+import com.vivek.reclaim.ui.focus.FocusScreen
 import com.vivek.reclaim.ui.home.HomeScreen
 import com.vivek.reclaim.ui.onboarding.AppsScreen
 import com.vivek.reclaim.ui.onboarding.InterestsScreen
 import com.vivek.reclaim.ui.onboarding.LimitScreen
 import com.vivek.reclaim.ui.onboarding.PermissionsScreen
 import com.vivek.reclaim.ui.onboarding.WelcomeScreen
+import com.vivek.reclaim.ui.settings.BatteryGuideScreen
 import com.vivek.reclaim.ui.settings.EditAppsScreen
 import com.vivek.reclaim.ui.settings.EditInterestsScreen
 import com.vivek.reclaim.ui.settings.SettingsScreen
@@ -125,8 +127,12 @@ fun ReclaimNavHost(startViewModel: StartViewModel = hiltViewModel()) {
                 SettingsScreen(
                     onEditInterests = { navController.navigate(Route.EditInterests.path) },
                     onEditApps = { navController.navigate(Route.EditApps.path) },
+                    onFocus = { navController.navigate(Route.Focus.path) },
+                    onBattery = { navController.navigate(Route.Battery.path) },
                 )
             }
+            composable(Route.Battery.path) { BatteryGuideScreen(onBack = { navController.popBackStack() }) }
+            composable(Route.Focus.path) { FocusScreen(onBack = { navController.popBackStack() }) }
             composable(Route.EditInterests.path) { EditInterestsScreen(onBack = { navController.popBackStack() }) }
             composable(Route.EditApps.path) { EditAppsScreen(onBack = { navController.popBackStack() }) }
         }

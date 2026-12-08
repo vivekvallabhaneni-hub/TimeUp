@@ -25,6 +25,12 @@ class UsageCalculatorTest {
     }
 
     @Test
+    fun frontWithTime_reportsWhenTheAppCameToTheFront() {
+        val result = UsageCalculator.frontWithTime(listOf(ev(1, insta, RESUME), ev(5, yt, RESUME)))
+        assertEquals(yt to 5 * minute, result)
+    }
+
+    @Test
     fun frontPackage_isNullAfterScreenOffOrWithNoEvents() {
         assertNull(UsageCalculator.frontPackage(emptyList()))
         assertNull(UsageCalculator.frontPackage(listOf(ev(1, insta, RESUME), ev(2, null, SCREEN_OFF))))

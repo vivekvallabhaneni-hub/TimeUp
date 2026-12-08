@@ -20,6 +20,8 @@ sealed class Route(val path: String) {
     // Opened from Settings
     data object EditInterests : Route("settings/interests")
     data object EditApps : Route("settings/apps")
+    data object Focus : Route("settings/focus")
+    data object Battery : Route("settings/battery")
 
     companion object {
         val onboardingFlow = listOf(Welcome, Permissions, Interests, Apps, Limit)

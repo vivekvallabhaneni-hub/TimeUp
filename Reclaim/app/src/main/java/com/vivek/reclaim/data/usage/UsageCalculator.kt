@@ -12,17 +12,20 @@ object UsageCalculator {
      * The app whose screen is in front at the end of [events] (sorted by time), or null if the screen is off or
      * nothing is known. The most recently resumed screen that has not paused since wins.
      */
-    fun frontPackage(events: List<UsageEventLite>): String? {
-        val resumed = LinkedHashSet<String>()
+    fun frontPackage(events: List<UsageEventLite>): String? = frontWithTime(events)?.first
+
+    /** Like [frontPackage], with the time that app last came to the front. */
+    fun frontWithTime(events: List<UsageEventLite>): Pair<String, Long>? {
+        val resumed = LinkedHashMap<String, Long>()
         for (event in events) {
             val pkg = event.packageName
             when (event.kind) {
-                UsageEventKind.RESUME -> if (pkg != null) { resumed.remove(pkg); resumed.add(pkg) }
+                UsageEventKind.RESUME -> if (pkg != null) { resumed.remove(pkg); resumed[pkg] = event.timestamp }
                 UsageEventKind.PAUSE -> if (pkg != null) resumed.remove(pkg)
                 UsageEventKind.SCREEN_OFF -> resumed.clear()
             }
         }
-        return resumed.lastOrNull()
+        return resumed.entries.lastOrNull()?.let { it.key to it.value }
     }
 
     /**

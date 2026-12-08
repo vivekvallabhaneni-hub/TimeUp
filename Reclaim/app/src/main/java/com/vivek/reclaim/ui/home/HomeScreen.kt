@@ -64,6 +64,8 @@ import com.vivek.reclaim.ui.components.AppIcon
 import com.vivek.reclaim.ui.components.AppPickerSheet
 import com.vivek.reclaim.ui.components.UsageRing
 import com.vivek.reclaim.ui.theme.ReclaimTheme
+import com.vivek.reclaim.ui.util.formatClock
+import com.vivek.reclaim.ui.util.formatDayLabel
 import kotlinx.coroutines.delay
 
 private const val REFRESH_MILLIS = 30_000L
@@ -155,10 +157,27 @@ private fun HomeContent(
             )
             Spacer(Modifier.height(20.dp))
 
+            if (state.focusActiveUntilMillis != null) {
+                FocusBanner(
+                    title = "Focus time until ${formatClock(state.focusActiveUntilMillis)}",
+                    message = "Every app is closed except calls, your home screen, Reclaim and the apps you allowed.",
+                )
+                Spacer(Modifier.height(16.dp))
+            } else if (state.focusNextStartMillis != null) {
+                FocusBanner(
+                    title = "Next focus session",
+                    message = "${formatDayLabel(state.focusNextStartMillis)} at ${formatClock(state.focusNextStartMillis)}",
+                )
+                Spacer(Modifier.height(16.dp))
+            }
             if (!state.accessibilityGranted) {
                 PermissionOffCard(
-                    title = "Blocking is off",
-                    message = "Reclaim can’t stop your apps right now. Phones switch this off when Reclaim is swiped away from recent apps or force-stopped. Turn it back on, then lock Reclaim in your recent apps so it stays on.",
+                    title = if (state.backupReady) "Backup blocker is on duty" else "Blocking is off",
+                    message = if (state.backupReady) {
+                        "The Accessibility switch is off, so Reclaim is using its backup blocker, which takes a few seconds longer. Turn the switch back on for instant blocking."
+                    } else {
+                        "Reclaim can’t stop your apps right now. Phones switch this off when Reclaim is swiped away from recent apps or force-stopped. Turn it back on, then lock Reclaim in your recent apps so it stays on."
+                    },
                     onAllow = onAllowAccessibility,
                 )
                 Spacer(Modifier.height(16.dp))
@@ -385,6 +404,21 @@ private fun BreakdownSection(state: HomeUiState, loadIcon: (String) -> ImageBitm
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FocusBanner(title: String, message: String) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+            Spacer(Modifier.height(4.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
         }
     }
 }

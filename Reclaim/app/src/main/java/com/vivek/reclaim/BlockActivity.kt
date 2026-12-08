@@ -33,9 +33,13 @@ class BlockActivity : ComponentActivity() {
     /** The app that was intercepted, so the screen can say "Instagram paused". */
     private var blockedPackage by mutableStateOf<String?>(null)
 
+    /** Set during a focus session: when it ends. Null means this is the daily-limit block. */
+    private var focusUntil by mutableStateOf<Long?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         blockedPackage = intent.getStringExtra(EXTRA_BLOCKED_PACKAGE)
+        focusUntil = intent.getLongExtra(EXTRA_FOCUS_UNTIL, 0L).takeIf { it > 0L }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = goHome()
         })
@@ -52,7 +56,7 @@ class BlockActivity : ComponentActivity() {
                 onDispose {}
             }
             ReclaimTheme(darkTheme = dark) {
-                BlockScreen(blockedPackage = blockedPackage, onGoHome = ::goHome)
+                BlockScreen(blockedPackage = blockedPackage, focusUntilMillis = focusUntil, onGoHome = ::goHome)
             }
         }
     }
@@ -73,6 +77,7 @@ class BlockActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         blockedPackage = intent.getStringExtra(EXTRA_BLOCKED_PACKAGE) ?: blockedPackage
+        focusUntil = intent.getLongExtra(EXTRA_FOCUS_UNTIL, 0L).takeIf { it > 0L }
     }
 
     private fun goHome() {
@@ -82,5 +87,6 @@ class BlockActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_BLOCKED_PACKAGE = "com.vivek.reclaim.extra.BLOCKED_PACKAGE"
+        const val EXTRA_FOCUS_UNTIL = "com.vivek.reclaim.extra.FOCUS_UNTIL"
     }
 }

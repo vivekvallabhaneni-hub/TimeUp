@@ -51,8 +51,7 @@ class SettingsViewModel @Inject constructor(
                         nextChangeAtMillis = s.lock?.nextChangeAtWallMillis(now) ?: 0L,
                         interests = s.interests.sorted(),
                         blockedCount = s.blockedPackages.size,
-                        themeMode = s.themeMode,
-                    )
+                        themeMode = s.themeMode,                    )
                 }
             }
         }

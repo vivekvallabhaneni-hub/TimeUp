@@ -21,8 +21,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.BatteryAlert
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.CenterFocusStrong
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.HourglassBottom
 import androidx.compose.material.icons.outlined.LightMode
@@ -67,6 +69,8 @@ import com.vivek.reclaim.ui.util.formatShortDate
 fun SettingsScreen(
     onEditInterests: () -> Unit,
     onEditApps: () -> Unit,
+    onFocus: () -> Unit,
+    onBattery: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -78,6 +82,8 @@ fun SettingsScreen(
         onChangeLimit = viewModel::openChangeSheet,
         onEditInterests = onEditInterests,
         onEditApps = onEditApps,
+        onFocus = onFocus,
+        onBattery = onBattery,
         onTheme = viewModel::setTheme,
         modifier = modifier,
     )
@@ -110,6 +116,8 @@ private fun SettingsContent(
     onChangeLimit: () -> Unit,
     onEditInterests: () -> Unit,
     onEditApps: () -> Unit,
+    onFocus: () -> Unit,
+    onBattery: () -> Unit,
     onTheme: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -158,7 +166,32 @@ private fun SettingsContent(
                         subtitle = if (state.blockedCount == 1) "1 app monitored" else "${state.blockedCount} apps monitored",
                         onClick = onEditApps,
                     )
+                    HorizontalDivider(modifier = Modifier.padding(horizontal = 18.dp), color = MaterialTheme.colorScheme.secondaryContainer)
+                    NavRow(
+                        icon = Icons.Outlined.CenterFocusStrong,
+                        title = "Focus sessions",
+                        subtitle = "Close every app for a time you choose",
+                        onClick = onFocus,
+                    )
                 }
+            }
+
+            Spacer(Modifier.height(24.dp))
+            SectionLabel("Keep blocking on")
+            StayOnCard()
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surface,
+                shadowElevation = 2.dp,
+            ) {
+                NavRow(
+                    icon = Icons.Outlined.BatteryAlert,
+                    title = "Keep Reclaim running",
+                    subtitle = "Stop your phone from switching blocking off",
+                    onClick = onBattery,
+                )
             }
 
             Spacer(Modifier.height(24.dp))
@@ -378,6 +411,39 @@ private fun NavRow(icon: ImageVector, title: String, subtitle: String, onClick: 
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun StayOnCard() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 2.dp,
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(Icons.Outlined.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Locked on for the day", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Once today's limit is used up", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Reclaim's Accessibility switch cannot be turned off until midnight, and the Accessibility and App info " +
+                    "pages in Settings are closed for the rest of the day. Banking apps may refuse to open during that time.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
