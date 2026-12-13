@@ -29,7 +29,9 @@ Reclaim uses the Accessibility service to see which app has just opened, so it c
 
 **Category:** Productivity
 
-**Still needed from you:** feature graphic (1024 × 500), at least 2 phone screenshots, a support email address.
+**Ready:** feature graphic `play/feature-graphic.png`, screenshots in `play/screenshots/`.
+
+**Still needed from you:** a support email address and the demo video.
 
 ## Privacy policy URL
 
