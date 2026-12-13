@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -260,6 +261,9 @@ private fun NewSessionForm(state: FocusUiState, viewModel: FocusViewModel, onDon
     var allowed by remember { mutableStateOf(emptySet<String>()) }
     var picking by remember { mutableStateOf(false) }
 
+    // An error about the old times should not linger once they change.
+    LaunchedEffect(dateEpochDay, startMinutes, endMinutes) { viewModel.clearMessage() }
+
     val date = LocalDate.ofEpochDay(dateEpochDay)
     val startMs = date.atTime(startMinutes / 60, startMinutes % 60).atZone(zone).toInstant().toEpochMilli()
     // An end that is not later than the start means it runs past midnight.
@@ -295,7 +299,7 @@ private fun NewSessionForm(state: FocusUiState, viewModel: FocusViewModel, onDon
             Text("Apps you can still open", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
             Text(
-                "Calls, your home screen and Reclaim always work. Add a study app, a PDF reader or a calculator if you need one.",
+                "Calls, your home screen, Settings and Reclaim always work. Add a study app, a PDF reader or a calculator if you need one.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

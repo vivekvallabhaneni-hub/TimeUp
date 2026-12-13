@@ -171,7 +171,7 @@ private fun HomeContent(
             if (state.focusActiveUntilMillis != null) {
                 FocusBanner(
                     title = "Focus time until ${formatClock(state.focusActiveUntilMillis)}",
-                    message = "Every app is closed except calls, your home screen, Reclaim and the apps you allowed.",
+                    message = "Every app is closed except calls, your home screen, Settings, Reclaim and the apps you allowed.",
                 )
                 Spacer(Modifier.height(16.dp))
             } else if (state.focusNextStartMillis != null) {

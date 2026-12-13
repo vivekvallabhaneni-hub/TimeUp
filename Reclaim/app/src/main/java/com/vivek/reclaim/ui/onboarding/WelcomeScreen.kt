@@ -242,12 +242,12 @@ private fun Hero() {
             }
         }
         FloatingChip(
-            text = "Save 1.5h",
+            text = "Daily limit",
             icon = Icons.Outlined.Bolt,
             modifier = Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp),
         )
         FloatingChip(
-            text = "12 Daily Reads",
+            text = "Read instead",
             icon = Icons.AutoMirrored.Outlined.MenuBook,
             modifier = Modifier.align(Alignment.BottomStart).padding(bottom = 12.dp, start = 4.dp),
         )
