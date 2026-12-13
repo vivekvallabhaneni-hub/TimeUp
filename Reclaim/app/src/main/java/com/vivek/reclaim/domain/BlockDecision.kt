@@ -40,26 +40,6 @@ object BlockDecision {
     fun needsBackupPanel(blockScreenVisible: Boolean, stillInBlockedApp: Boolean): Boolean =
         !blockScreenVisible && stillInBlockedApp
 
-    /** Parts of a Settings screen's class name that mean "Accessibility" or "App info" (where Reclaim could be switched off). */
-    private val PROTECTED_CLASS_HINTS = listOf("Accessib", "InstalledAppDetails", "AppInfo")
-
-    /**
-     * True when the lock should stop the user reaching the places that switch Reclaim off: blocking is set up and
-     * today's limit is already used up. It lifts by itself when the day changes.
-     */
-    fun shouldGuardSettings(active: Boolean, limitReachedToday: Boolean): Boolean = active && limitReachedToday
-
-    /**
-     * True for a Settings screen that could switch Reclaim off: an Accessibility page, an App info page, or any
-     * screen whose title is the app's own name (the Reclaim service page). Only the screen's class name and title
-     * are looked at, never its content.
-     */
-    fun isProtectedSettingsPage(className: String?, titles: List<String>, appLabel: String): Boolean {
-        val screen = className.orEmpty()
-        if (PROTECTED_CLASS_HINTS.any { screen.contains(it, ignoreCase = true) }) return true
-        return appLabel.isNotBlank() && titles.any { it.contains(appLabel, ignoreCase = true) }
-    }
-
     /** The service only acts once setup is finished and there is something to block. */
     fun isActive(onboardingComplete: Boolean, blockedPackages: Set<String>, limitMinutes: Int): Boolean =
         onboardingComplete && blockedPackages.isNotEmpty() && limitMinutes > 0

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 
 data class BatteryUiState(
-    val batteryUnrestricted: Boolean = false,
     val notificationsAllowed: Boolean = true,
     /** "Display over other apps" is allowed, so the backup blocker can work. */
     val backupAllowed: Boolean = false,
@@ -25,7 +24,6 @@ class BatteryGuideViewModel @Inject constructor(
     /** Called when the screen comes back, so it notices what was just allowed. */
     fun refresh() {
         _state.value = BatteryUiState(
-            batteryUnrestricted = permissions.isBatteryUnrestricted(),
             notificationsAllowed = permissions.areNotificationsAllowed(),
             backupAllowed = permissions.canDrawOverlays(),
         )
@@ -35,5 +33,4 @@ class BatteryGuideViewModel @Inject constructor(
 
     fun appInfoIntent() = permissions.appInfoIntent()
     fun batterySettingsIntent() = permissions.batterySettingsIntent()
-    fun requestUnrestrictedIntent() = permissions.requestBatteryUnrestrictedIntent()
 }

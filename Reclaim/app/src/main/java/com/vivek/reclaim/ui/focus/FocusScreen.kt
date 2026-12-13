@@ -60,7 +60,7 @@ import java.time.ZoneId
 
 /**
  * Focus sessions: pick a date and a start and end time. While a session runs, every app except a short allow-list
- * is closed, Settings included. A session that is running cannot be stopped or removed.
+ * is closed (Settings stays open). A session that is running cannot be stopped or removed.
  */
 @Composable
 fun FocusScreen(
@@ -118,7 +118,7 @@ private fun SessionList(state: FocusUiState, tick: Long, viewModel: FocusViewMod
     Surface(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.secondaryContainer) {
         Text(
             "Pick a date and a start and end time. While it runs, every app is closed except calls, your home screen, " +
-                "Reclaim and the apps you allow. Settings is closed too. Once it starts you can't stop it, so choose the time carefully.",
+                "Reclaim, Settings and the apps you allow. Once it starts you can't stop it, so choose the time carefully.",
             modifier = Modifier.padding(18.dp),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

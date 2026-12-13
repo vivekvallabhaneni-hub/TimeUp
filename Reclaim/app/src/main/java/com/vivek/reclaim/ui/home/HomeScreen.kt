@@ -60,6 +60,7 @@ import com.vivek.reclaim.R
 import com.vivek.reclaim.domain.HomeLogic
 import com.vivek.reclaim.domain.LimitStatus
 import com.vivek.reclaim.domain.model.DailyLimit
+import com.vivek.reclaim.ui.components.AccessibilityDisclosureDialog
 import com.vivek.reclaim.ui.components.AppIcon
 import com.vivek.reclaim.ui.components.AppPickerSheet
 import com.vivek.reclaim.ui.components.UsageRing
@@ -110,6 +111,16 @@ private fun HomeContent(
     modifier: Modifier = Modifier,
 ) {
     var showPicker by remember { mutableStateOf(false) }
+    var showDisclosure by remember { mutableStateOf(false) }
+    if (showDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAgree = {
+                showDisclosure = false
+                onAllowAccessibility()
+            },
+            onDecline = { showDisclosure = false },
+        )
+    }
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         if (state.loading) {
             CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
@@ -178,7 +189,7 @@ private fun HomeContent(
                     } else {
                         "Reclaim can’t stop your apps right now. Phones switch this off when Reclaim is swiped away from recent apps or force-stopped. Turn it back on, then lock Reclaim in your recent apps so it stays on."
                     },
-                    onAllow = onAllowAccessibility,
+                    onAllow = { showDisclosure = true },
                 )
                 Spacer(Modifier.height(16.dp))
             }

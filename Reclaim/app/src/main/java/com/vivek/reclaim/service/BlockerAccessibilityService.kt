@@ -3,21 +3,16 @@ package com.vivek.reclaim.service
 import android.accessibilityservice.AccessibilityService
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.PixelFormat
-import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
-import android.provider.Settings
 import android.util.Log
 import android.view.View
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.inputmethod.InputMethodManager
-import android.widget.Toast
 import com.vivek.reclaim.BlockActivity
-import com.vivek.reclaim.R
 import com.vivek.reclaim.WarningActivity
 import com.vivek.reclaim.data.focus.FocusSilencer
 import com.vivek.reclaim.data.focus.FocusTime
@@ -74,9 +69,6 @@ class BlockerAccessibilityService : AccessibilityService() {
     @Volatile private var limitMinutes: Int = 0
     @Volatile private var active: Boolean = false
 
-    /** The phone's Settings app(s): the only place where Reclaim's Accessibility switch can be reached. */
-    @Volatile private var settingsPackages: Set<String> = emptySet()
-
     /** The local date on which the limit was last found used up. Cleared whenever the limit or the apps change. */
     @Volatile private var reachedDate: LocalDate? = null
 
@@ -115,7 +107,6 @@ class BlockerAccessibilityService : AccessibilityService() {
         silencer = entry.silencer()
         runCatching { KeepAliveNotification.show(this) }.onFailure { Log.w(TAG, "Could not show the keep-running notification", it) }
         neutralPackages = neutralPackages + keyboardPackages()
-        settingsPackages = findSettingsPackages()
         bootCount = FocusTime.bootCount(this)
         alwaysAllowed = allowList.alwaysAllowed() + neutralPackages
         // The moment the real Block screen is in front, the backup panel (if any) has done its job.
@@ -165,7 +156,7 @@ class BlockerAccessibilityService : AccessibilityService() {
         }
         if (pkg in neutralPackages) return
 
-        // A running focus session closes everything except its allow-list, Settings included.
+        // A running focus session closes everything except its allow-list.
         val focus = activeFocus()
         if (focus != null) {
             val allowedNow = focusAllows(pkg, focus)
@@ -178,20 +169,6 @@ class BlockerAccessibilityService : AccessibilityService() {
                 blockForFocus(pkg, focus)
             }
             return
-        }
-
-        // Once today's limit is used up, the pages that could switch Reclaim off are closed until midnight.
-        if (active && pkg in settingsPackages) {
-            val titles = event.text.map { it.toString() }
-            val protectedPage = BlockDecision.isProtectedSettingsPage(className, titles, getString(R.string.app_name))
-            Log.d(TAG, "Settings page $className titles=$titles protected=$protectedPage")
-            if (protectedPage) {
-                scope.launch {
-                    if (BlockDecision.shouldGuardSettings(active, limitReachedToday())) {
-                        mainHandler.post { keepOn() }
-                    }
-                }
-            }
         }
 
         // FR-16: never act on our own screens, the launcher, the dialer or settings; only on apps the user chose.
@@ -276,29 +253,6 @@ class BlockerAccessibilityService : AccessibilityService() {
         val zone = zone()
         val midnight = LocalDate.now(zone).atStartOfDay(zone).toInstant().toEpochMilli()
         return usage.usedAndFront(blocked, midnight)
-    }
-
-    /** True once today's limit is used up. Works even if the service was restarted and has not measured yet. */
-    private suspend fun limitReachedToday(): Boolean {
-        if (reachedDate == LocalDate.now(zone())) return true
-        val reached = BlockDecision.isLimitReached(usedAndFrontToday().first, limitMinutes)
-        if (reached) reachedDate = LocalDate.now(zone())
-        return reached
-    }
-
-    /** Strict lock: take the person away from the page that could switch Reclaim off, and say why. */
-    private fun keepOn() {
-        performGlobalAction(GLOBAL_ACTION_HOME)
-        Toast.makeText(this, "Reclaim stays on until tomorrow. Today's limit is used up.", Toast.LENGTH_LONG).show()
-    }
-
-    private fun findSettingsPackages(): Set<String> {
-        val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
-        val found = listOf(Intent(Settings.ACTION_SETTINGS), Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS), details).mapNotNull {
-            runCatching { packageManager.resolveActivity(it, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName }.getOrNull()
-        }
-        // "android" is the app chooser, not Settings.
-        return (found + "com.android.settings").filter { it != "android" }.toSet()
     }
 
     // ---- Focus sessions ----------------------------------------------------------------------------------

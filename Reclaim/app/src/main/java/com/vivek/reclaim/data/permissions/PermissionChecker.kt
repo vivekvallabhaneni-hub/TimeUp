@@ -1,9 +1,7 @@
 package com.vivek.reclaim.data.permissions
 
-import android.annotation.SuppressLint
 import android.app.AppOpsManager
 import android.app.NotificationManager
-import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import android.content.ComponentName
 import android.content.Context
@@ -54,16 +52,6 @@ class PermissionChecker @Inject constructor(
 
     fun batterySettingsIntent(): Intent =
         Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-    /** True once the phone has agreed not to restrict Reclaim to save battery. */
-    fun isBatteryUnrestricted(): Boolean =
-        (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
-
-    /** Android's own "Let this app run in the background?" question. */
-    @SuppressLint("BatteryLife")
-    fun requestBatteryUnrestrictedIntent(): Intent =
-        Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, "package:${context.packageName}".toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     fun areNotificationsAllowed(): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled()
 

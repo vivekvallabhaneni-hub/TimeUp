@@ -70,15 +70,6 @@ fun BatteryGuideScreen(
             )
             Spacer(Modifier.height(16.dp))
 
-            if (state.batteryUnrestricted) {
-                Text("✓ Battery restrictions are off for Reclaim.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            } else {
-                Button(
-                    onClick = { context.startActivity(viewModel.requestUnrestrictedIntent()) },
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                    shape = CircleShape,
-                ) { Text("Let Reclaim run in the background", style = MaterialTheme.typography.titleMedium) }
-            }
             if (!state.notificationsAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 Spacer(Modifier.height(10.dp))
                 OutlinedButton(

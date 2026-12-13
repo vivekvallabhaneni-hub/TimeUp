@@ -52,6 +52,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vivek.reclaim.ui.components.AccessibilityDisclosureDialog
 import com.vivek.reclaim.ui.components.OnboardingTopBar
 import com.vivek.reclaim.ui.components.StepLabel
 import com.vivek.reclaim.ui.theme.ReclaimTheme
@@ -90,6 +91,7 @@ private fun PermissionsContent(
     modifier: Modifier = Modifier,
 ) {
     var showWhy by remember { mutableStateOf(false) }
+    var showDisclosure by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(
@@ -154,7 +156,7 @@ private fun PermissionsContent(
                 title = "Accessibility Service",
                 description = "So we know when you open a blocked app. We never read your messages or personal data.",
                 granted = state.accessibilityGranted,
-                onAllow = onAllowAccessibility,
+                onAllow = { showDisclosure = true },
                 footer = {
                     Row(
                         modifier = Modifier
@@ -210,6 +212,16 @@ private fun PermissionsContent(
                 Text("Why do we need this?", style = MaterialTheme.typography.titleMedium)
             }
         }
+    }
+
+    if (showDisclosure) {
+        AccessibilityDisclosureDialog(
+            onAgree = {
+                showDisclosure = false
+                onAllowAccessibility()
+            },
+            onDecline = { showDisclosure = false },
+        )
     }
 
     if (showWhy) {
